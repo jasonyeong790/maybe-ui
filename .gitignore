@@ -1,0 +1,15 @@
+# deps / build
+node_modules/
+dist/
+*.log
+
+# editor / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# local scratch
+*.tmp
+*.bak

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>메이비 UI — 데모</title>
+<link rel="stylesheet" href="../shell.css">
+<style>
+  /* demo-only logo mark */
+  :root { --logo-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b2130'/%3E%3Cpath d='M16 6 L24 24 L8 24 Z' fill='%23ff9a3c'/%3E%3C/svg%3E"); }
+  /* demo-only feature CSS for the sample plugin */
+  .demo-note { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/" data-id="all" title="전체로"><i></i>메이비</a>
+  <nav id="nav"></nav>
+  <a id="bell" class="bell" href="/alerts" data-id="alerts" title="알림" style="margin-left:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></a>
+</header>
+<main id="main"></main>
+<div id="toast"></div>
+
+<script>
+/* ---- mock backend so the shell renders from a file:// with no server ---- */
+const MOCK_APPS = [
+  { id:'home', name:'샘플 앱 A', project:'샘플', detail:'예시 설명', on:'켜짐', off:'꺼짐', installed:true, running:true, canStart:true, canStop:true, embed:'about:blank', logs:[{key:'app',label:'기록',live:true}], extras:[] },
+  { id:'drive', name:'샘플 앱 B', project:'샘플 CLI', detail:'예시 설명', on:'켜짐', off:'꺼짐', installed:true, running:false, canStart:true, canStop:true, embed:'', logs:[{key:'log',label:'기록',live:false}], extras:[{key:'sync',label:'예시 버튼'}] },
+  { id:'insta', name:'샘플 앱 C', project:'샘플', detail:'예시 설명', on:'켜짐', off:'꺼짐', installed:true, running:false, canStart:true, canStop:true, embed:'about:blank', logs:[], extras:[] },
+];
+const MOCK_ALERTS = { ok:true, sources:[{app:'home',name:'샘플 앱 A',ok:true}], alerts:[
+  { app:'home', appName:'샘플 앱 A', key:'k1', kind:'due', icon:'🛡', title:'예시 일정', body:'샘플', due:'2030-01-01', days:6, closable:true, link:'/home' },
+  { app:'home', appName:'샘플 앱 A', key:'k2', kind:'todo', icon:'📌', title:'예시 할 일', closable:true },
+]};
+const _fetch = window.fetch;
+window.fetch = (url, opt) => {
+  url = String(url);
+  const json = o => Promise.resolve({ json: () => Promise.resolve(o), text: () => Promise.resolve(typeof o === 'string' ? o : JSON.stringify(o)) });
+  if (url.startsWith('/api/apps') && /\/(start|stop)$/.test(url)) return json({ ok:true });
+  if (url.includes('/logs/')) return json('데모 로그 줄 1\n데모 로그 줄 2\n…');
+  if (url.startsWith('/api/apps')) return json(MOCK_APPS);
+  if (url.startsWith('/api/alerts')) return json(MOCK_ALERTS);
+  if (url.startsWith('/api/')) return json({ ok:true });
+  return _fetch(url, opt);
+};
+
+/* ---- shell config + one sample feature plugin ---- */
+window.MaybeConfig = {
+  title: '메이비',
+  greetingSub: '데모 · 앱을 누르면 켜지며 열려요',
+  appIcons: {
+    home:  { g:['#0ea371','#34d399'], svg:'<svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2"/><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><circle cx="16" cy="13.5" r="1.4"/></svg>' },
+    drive: { g:['#2563eb','#38c4f5'], svg:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-13"/><path d="M4.5 12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3"/></svg>' },
+    insta: { g:['#e1306c','#f58529'], svg:'<svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="13.5" rx="3.5"/><circle cx="12" cy="13.3" r="3.6"/></svg>' },
+  },
+  alertAddHtml: alApp => (alApp === 'all' || alApp === 'home')
+    ? `<form class="al-add" id="al-form" onsubmit="return false"><b>📌 챙길 일 더하기</b>
+        <div class="row2"><input name="t" placeholder="무엇을" style="flex:2 1 220px"><input name="b" placeholder="자세히" style="flex:2 1 160px"><input name="d" type="date" style="flex:0 0 150px"><button class="btn primary" data-al="add">더하기</button></div></form>` : '',
+  plugins: [
+    {
+      id: 'demo', name: '데모 기능',
+      navHtml() { return `<a href="/demo" data-id="demo"><span class="dot run"></span>데모 기능</a>`; },
+      sectionHtml() { return `<div class="bar"><div><h2>🧩 데모 플러그인</h2><div class="proj">이 탭·섹션·클릭은 플러그인이 등록한 것</div></div></div>
+        <div class="demo-note">이 화면은 maybe-ui 셸이 <code>plugins[]</code>로 그린 겁니다. 실제로는 여기에 공용폴더·네트워크(개인) 또는 계약서·오피스·메일(사업자)이 들어갑니다.
+        <p style="margin:12px 0 0"><button class="btn primary" data-demo="hi">토스트 띄우기</button></p></div>`; },
+      onClick(e) { if (e.target.closest('[data-demo="hi"]')) Maybe.toast('플러그인에서 Maybe.toast() 호출 ✓'); },
+    },
+  ],
+};
+</script>
+<script src="../shell.js"></script>
+<script>Maybe.start();</script>
+</body>
+</html>
