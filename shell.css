@@ -1,5 +1,5 @@
 /* Maybe UI — shared desktop shell (common chrome only).
-   Feature-specific CSS (share .sh-*, network .net-*, business .contract-*/.of-*/.ml-*)
+   Feature-specific CSS (share .sh-, network .net-, business .ct- / .of- / .ml- prefixes)
    lives in each repo's own feature stylesheet, not here. */
 :root {
   --brand: #1e4fe0; --brand-soft: #e8eefd; --bg: #f4f6fa; --card: #fff; --ink: #16203a; --sub: #6e7891;
